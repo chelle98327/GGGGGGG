@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AttendSure – Data Interpretation Graphs</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Inter',sans-serif;background:#F3F4F8;color:#1a1a2e;}
+
+  header{
+    background:linear-gradient(135deg,#1E1B4B 0%,#4338CA 100%);
+    padding:34px 40px;text-align:center;
+  }
+  header h1{color:#fff;font-size:1.9rem;font-weight:800;}
+  header p{color:#C7D2FE;font-size:1rem;margin-top:6px;font-weight:600;}
+
+  .wrap{max-width:960px;margin:0 auto;padding:28px 20px 80px;}
+
+  .part-badge{
+    display:inline-block;background:#4338CA;color:#fff;
+    font-size:0.8rem;font-weight:800;letter-spacing:2px;
+    text-transform:uppercase;padding:7px 18px;border-radius:6px;
+    margin:36px 0 16px;
+  }
+
+  /* ── CARD ── */
+  .card{
+    background:#fff;border-radius:14px;
+    padding:28px 32px 30px;margin-bottom:20px;
+    box-shadow:0 1px 4px rgba(0,0,0,0.06),0 4px 18px rgba(0,0,0,0.06);
+  }
+  .card-title{
+    font-size:1.05rem;font-weight:800;color:#111827;
+    line-height:1.5;margin-bottom:4px;
+  }
+  .card-sub{font-size:0.82rem;color:#6B7280;font-weight:600;margin-bottom:22px;}
+
+  /* ══════════════════════════════
+     STYLE 1 — Chart.js horizontal bar
+  ══════════════════════════════ */
+  .s1-canvas-wrap{position:relative;width:100%;}
+
+  /* ══════════════════════════════
+     STYLE 2 — Pie
+  ══════════════════════════════ */
+  .s2-outer{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap;}
+  .s2-canvas-box{width:280px;height:280px;flex-shrink:0;position:relative;}
+  .s2-legend{flex:1;min-width:160px;display:flex;flex-direction:column;gap:9px;padding-top:14px;}
+  .s2-leg-row{display:flex;align-items:center;gap:9px;}
+  .s2-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0;}
+  .s2-leg-lbl{font-size:0.88rem;color:#1F2937;flex:1;font-weight:600;}
+  .s2-leg-n{font-size:0.88rem;font-weight:800;color:#111827;}
+  .s2-leg-pct{font-size:0.82rem;color:#374151;font-weight:700;width:42px;text-align:right;}
+  .mean-badge{
+    margin-top:18px;display:inline-flex;align-items:center;gap:8px;
+    background:#EEF2FF;border:2px solid #6366F1;border-radius:20px;padding:8px 18px;
+  }
+  .mean-badge .mv{font-size:1.2rem;font-weight:800;color:#3730A3;}
+  .mean-badge .mt{font-size:0.82rem;color:#4338CA;font-weight:700;}
+
+  /* ══════════════════════════════
+     STYLE 3 — Vertical bar (Yes/No)
+  ══════════════════════════════ */
+  .s3-wrap{display:flex;gap:28px;align-items:center;flex-wrap:wrap;}
+  .s3-canvas-box{position:relative;width:300px;height:200px;flex-shrink:0;}
+  .s3-stats{display:flex;gap:16px;}
+  .s3-box{text-align:center;border-radius:10px;padding:14px 20px;}
+  .s3-box.yes{background:#ECFDF5;}
+  .s3-box.no{background:#FEF2F2;border:1px solid #FECACA;}
+  .s3-num{font-size:2.2rem;font-weight:800;}
+  .s3-box.yes .s3-num{color:#065F46;}
+  .s3-box.no  .s3-num{color:#991B1B;}
+  .s3-lbl{font-size:0.82rem;font-weight:700;margin-top:2px;}
+  .s3-box.yes .s3-lbl{color:#059669;}
+  .s3-box.no  .s3-lbl{color:#DC2626;}
+
+  /* summary bar */
+  .sum-list{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+  .sum-r{display:flex;align-items:center;gap:12px;}
+  .sum-lbl{font-size:0.88rem;font-weight:600;color:#1F2937;flex:0 0 190px;line-height:1.35;}
+  .sum-track{flex:1;height:28px;background:#EDE9FE;border-radius:6px;overflow:hidden;}
+  .sum-fill{height:100%;background:#5B21B6;border-radius:6px;
+    display:flex;align-items:center;justify-content:flex-end;padding-right:10px;}
+  .sum-fill span{font-size:0.82rem;font-weight:800;color:#fff;white-space:nowrap;}
+
+  .cat-header{
+    background:#EEF2FF;border-left:4px solid #4338CA;border-radius:8px;
+    padding:10px 16px;margin:6px 0 6px;
+    font-size:0.92rem;font-weight:800;color:#1E1B4B;
+  }
+
+  @media(max-width:640px){
+    .s1-lbl{flex:0 0 130px;font-size:0.8rem;}
+    .s2-canvas-box{width:220px;height:220px;}
+    .sum-lbl{flex:0 0 130px;}
+  }
+  .interp-box{
+    margin-top:18px;background:#F0F4FF;
+    border-left:4px solid #4338CA;border-radius:0 10px 10px 0;padding:14px 18px;
+  }
+  .interp-box .interp-title{
+    font-size:0.78rem;font-weight:800;color:#4338CA;
+    text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;
+  }
+  .interp-box p{font-size:0.88rem;color:#374151;font-weight:500;line-height:1.65;margin:0;}
+  .interp-box strong{color:#1E1B4B;}
+
+  /* ── INTERPRETATION BOX ── */
+  .interp-box{
+    margin-top:18px;
+    background:#F0F4FF;
+    border-left:4px solid #4338CA;
+    border-radius:0 10px 10px 0;
+    padding:14px 18px;
+  }
+  .interp-box .interp-title{
+    font-size:0.78rem;font-weight:800;color:#4338CA;
+    text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;
+  }
+  .interp-box p{
+    font-size:0.88rem;color:#374151;font-weight:500;line-height:1.65;margin:0;
+  }
+  .interp-box strong{color:#1E1B4B;}
+</style>
+</head>
+<body>
+<header>
+<h1>📊 AttendSure – Data Interpretation</h1>
+<p>PMFTCI Survey Results  |  n = 50 Respondents</p>
+</header>
+<div class="wrap">
+<!-- ════════════════════════════════════════ PART I -->
+<div class="part-badge">Part I – Demographic Profile</div>
+<!-- Q1 Role -->
+<div class="card" id="card_role">
+<div class="card-title">Which of the following best describes your role at PMFTCI?</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_role"></div>
+
+</div>
+<!-- Q2 Year Level -->
+<div class="card">
+<div class="card-title">If you are a student, what is your current year level?</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_year"></div>
+
+</div>
+<!-- Q3 Event Frequency -->
+<div class="card">
+<div class="card-title">How frequently do you attend school events at PMFTCI?</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_freq"></div>
+
+</div>
+<!-- Q4 QR Experience -->
+<div class="card">
+<div class="card-title">Prior experience with QR code-based systems</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_qr"></div>
+
+</div>
+<!-- ════════════════════════════════════════ PART II -->
+<div class="part-badge">Part II – Challenges &amp; Limitations (Yes / No)</div>
+<div id="yn_section"></div>
+<!-- ════════════════════════════════════════ PART III -->
+<div class="part-badge">Part III – Issues &amp; Feature Preferences</div>
+<div class="card">
+<div class="card-title">Which issue did you most frequently encounter with manual attendance?</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_issues"></div>
+
+</div>
+<div class="card">
+<div class="card-title">Which feature is most important for accurate attendance verification?</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_feat"></div>
+
+</div>
+<div class="card">
+<div class="card-title">Which automation feature of AttendSure is most beneficial for administrative efficiency?</div>
+<div class="card-sub">n = 50 respondents</div>
+<div class="s1-ctr" id="s1_auto"></div>
+
+</div>
+<!-- ════════════════════════════════════════ PART IV -->
+<div class="part-badge">Part IV – Usability &amp; Satisfaction (Likert Scale)</div>
+<div id="likert_section"></div>
+<!-- ════════════════════════════════════════ PART V -->
+<div class="part-badge">Part V – System Performance Evaluation</div>
+<div id="perf_section"></div>
+<!-- ════════════════════════════════════════ UAT -->
+<div class="part-badge">Black-Box / User Acceptance Testing</div>
+<div id="uat_section"></div>
+<!-- ════════════════════════════════════════ COMBINED SUMMARY -->
+<div class="part-badge">Overall Summary – Weighted Means Across All Parts &amp; Black-Box Testing</div>
+<div class="card">
+<div class="card-title">Overall Weighted Mean Comparison (Scale: 1–5)</div>
+<div class="card-sub">Survey Parts &amp; Black-Box Testing Categories  |  n = 50 respondents</div>
+<div class="s1-canvas-wrap"><canvas height="400" id="combined_chart"></canvas></div>
+
+</div>
+</div><!-- /wrap -->
+<script>
+/* ════════════════════════════════════════
+   STYLE 1 BUILDER — Chart.js Horizontal Bar (Image 1 exact style)
+   - Light purple background bars (full width)
+   - Dark purple fill bars (proportional)
+   - count (%) label shown in bold outside bar end
+   - X-axis with numbers at bottom, gridlines
+════════════════════════════════════════ */
+const S1_COLORS = ['#4F46E5','#0891B2','#059669','#D97706','#DC2626','#7C3AED','#0284C7','#65A30D'];
+
+let s1Idx = 0;
+function buildS1(containerId, rows){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  const id = 's1c_' + (s1Idx++);
+  const rowH = 44;
+  const canvasH = rows.length * rowH + 40;
+  el.innerHTML = `<div class="s1-canvas-wrap"><canvas id="${id}" height="${canvasH}"></canvas></div>`;
+
+  const maxN = Math.max(...rows.map(r=>r.n), 1);
+  const sugMax = maxN <= 5 ? 5 : maxN <= 10 ? 10 : maxN <= 20 ? 25 : maxN <= 30 ? 35 : maxN <= 40 ? 45 : 55;
+
+  requestAnimationFrame(()=>{
+    const canvas = document.getElementById(id);
+    if(!canvas) return;
+
+    const labelPlugin = {
+      id: 'barLabel',
+      afterDatasetsDraw(chart){
+        const {ctx, scales:{x, y}} = chart;
+        chart.data.datasets[0].data.forEach((val, i) => {
+          const pct = Math.round(val/50*100);
+          const bar = chart.getDatasetMeta(0).data[i];
+          const xPos = x.getPixelForValue(val);
+          const yPos = bar.y;
+          ctx.save();
+          ctx.fillStyle = '#1E1B4B';
+          ctx.font = 'bold 14px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${val} (${pct}%)`, xPos + 10, yPos);
+          ctx.restore();
+        });
+      }
+    };
+
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: rows.map(r => r.label),
+        datasets: [{
+          data: rows.map(r => r.n),
+          backgroundColor: rows.map((r, i) => r.n === 0 ? '#E5E7EB' : S1_COLORS[i % S1_COLORS.length]),
+          borderRadius: 6,
+          borderSkipped: false,
+          barThickness: 28,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { right: 90 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false },
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            suggestedMax: sugMax,
+            grid: { color: '#EDEDF0', lineWidth: 0.5 },
+            border: { color: '#D1D5DB' },
+            ticks: {
+              stepSize: sugMax <= 10 ? 1 : sugMax <= 25 ? 5 : 10,
+              font: { size: 13, weight: '600' },
+              color: '#4B5563'
+            },
+          },
+          y: {
+            grid: { color: '#EDEDF0', lineWidth: 0.5 },
+            border: { display: false },
+            ticks: {
+              font: { size: 13, weight: '600' },
+              color: '#111827',
+              crossAlign: 'far',
+            }
+          }
+        }
+      },
+      plugins: [labelPlugin]
+    });
+  });
+}
+
+/* ════════════════════════════════════════
+   STYLE 2 BUILDER — Pie with outside pointer lines (fixed)
+════════════════════════════════════════ */
+const PIE_C = ['#2563EB','#DC2626','#EA580C','#16A34A','#9333EA'];
+
+let pieIdx = 0;
+
+function buildS2(containerId, labels, freqs, mean, meanLabel){
+  const id      = 'pie_'  + (pieIdx++);
+  const svgId   = 'svg_'  + id;
+  const wrapId  = 'wrap_' + id;
+  const colors  = PIE_C.slice(0, labels.length);
+  const total   = freqs.reduce((a,b)=>a+b, 0);
+  const el      = document.getElementById(containerId);
+  if(!el) return;
+
+  // Legend rows
+  const legendRows = labels.map((l,i)=>`
+    <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid #E5E7EB;">
+      <div style="width:12px;height:12px;border-radius:50%;background:${colors[i]};flex-shrink:0;margin-top:3px;"></div>
+      <div style="flex:1;">
+        <div style="font-size:0.8rem;font-weight:700;color:#111827;line-height:1.4;">${l}</div>
+        <div style="font-size:0.75rem;font-weight:600;color:#374151;margin-top:1px;">${freqs[i]} resp. · <strong>${(freqs[i]/total*100).toFixed(1)}%</strong></div>
+      </div>
+    </div>`).join('');
+
+  // Pie canvas is 300×300; the wrapper is larger to give room for SVG labels
+  const PIE  = 300;   // canvas size
+  const PAD  = 55;    // chart.js layout padding (keeps pie away from canvas edge)
+  // Wrapper adds extra space on all sides for labels that poke out
+  const XTRA = 75;
+  const W    = PIE + XTRA * 2;
+  const H    = PIE + XTRA * 2;
+
+  el.innerHTML = `
+  <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:14px 16px;">
+    <div id="${wrapId}" style="position:relative;width:${W}px;height:${H}px;flex-shrink:0;">
+      <canvas id="${id}" width="${PIE}" height="${PIE}"
+        style="position:absolute;top:${XTRA}px;left:${XTRA}px;display:block;"></canvas>
+      <svg id="${svgId}" width="${W}" height="${H}"
+        style="position:absolute;top:0;left:0;overflow:visible;pointer-events:none;"></svg>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;min-width:160px;flex:1;">
+      ${legendRows}
+      <div class="mean-badge" style="margin-top:12px;">
+        <span class="mv">${mean}</span>
+        <span class="mt">${meanLabel||'Weighted Mean'}</span>
+      </div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    const canvas = document.getElementById(id);
+    const svg    = document.getElementById(svgId);
+    if (!canvas || !svg) return;
+
+    // Chart center in SVG/wrapper coords = canvas offset + canvas center
+    const cx = XTRA + PIE / 2;
+    const cy = XTRA + PIE / 2;
+
+    const chart = new Chart(canvas, {
+      type: 'pie',
+      data: {
+        labels,
+        datasets: [{
+          data: freqs,
+          backgroundColor: colors,
+          borderColor: '#fff',
+          borderWidth: 2.5,
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: false,
+        layout: { padding: PAD },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: c => `  ${c.label}: ${c.parsed} (${(c.parsed/total*100).toFixed(1)}%)`
+            }
+          }
+        },
+        animation: {
+          onComplete() { drawSVGLabels(chart, svg, cx, cy, freqs, total); }
+        }
+      }
+    });
+  });
+}
+
+function drawSVGLabels(chart, svg, cx, cy, freqs, total) {
+  // Clear previous
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  const meta = chart.getDatasetMeta(0);
+  if (!meta || !meta.data.length) return;
+
+  const ns = 'http://www.w3.org/2000/svg';
+
+  // Collect all label positions
+  const items = [];
+  meta.data.forEach((arc, i) => {
+    const val = freqs[i];
+    if (!val) return;
+    const pct = (val / total * 100).toFixed(1) + '%';
+    const mid = (arc.startAngle + arc.endAngle) / 2;
+    const r   = arc.outerRadius;
+    const isRight = Math.cos(mid) >= 0;
+
+    // p1 = pie edge, p2 = radial end, tx/ty = horizontal elbow tip
+    const p1x = cx + Math.cos(mid) * (r + 5);
+    const p1y = cy + Math.sin(mid) * (r + 5);
+    const p2x = cx + Math.cos(mid) * (r + 32);
+    const p2y = cy + Math.sin(mid) * (r + 32);
+    const tx  = p2x + (isRight ? 36 : -36);
+    let   ty  = p2y;
+
+    items.push({ pct, p1x, p1y, p2x, p2y, tx, ty, isRight });
+  });
+
+  // Anti-overlap: spread labels vertically per side
+  const MIN_GAP = 22;
+  ['right','left'].forEach(side => {
+    const grp = items
+      .filter(it => side==='right' ? it.isRight : !it.isRight)
+      .sort((a,b) => a.ty - b.ty);
+    for (let pass = 0; pass < 100; pass++) {
+      let moved = false;
+      for (let k = 1; k < grp.length; k++) {
+        const diff = grp[k].ty - grp[k-1].ty;
+        if (diff < MIN_GAP) {
+          const push = (MIN_GAP - diff) / 2;
+          grp[k-1].ty -= push;
+          grp[k].ty   += push;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+  });
+
+  // Draw each label as SVG elements
+  items.forEach(it => {
+    // Leader polyline — thicker and darker
+    const poly = document.createElementNS(ns, 'polyline');
+    poly.setAttribute('points', `${it.p1x},${it.p1y} ${it.p2x},${it.p2y} ${it.tx},${it.ty}`);
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('stroke', '#4B5563');
+    poly.setAttribute('stroke-width', '1.8');
+    svg.appendChild(poly);
+
+    // Dot at tip
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', it.tx);
+    dot.setAttribute('cy', it.ty);
+    dot.setAttribute('r', '3');
+    dot.setAttribute('fill', '#374151');
+    svg.appendChild(dot);
+
+    // Solid white bg pill for max readability on any background
+    const textX  = it.tx + (it.isRight ? 7 : -7);
+    const anchor = it.isRight ? 'start' : 'end';
+    const bgW = 52, bgH = 24;
+    const bgX = it.isRight ? it.tx + 5 : it.tx - 5 - bgW;
+
+    const bg = document.createElementNS(ns, 'rect');
+    bg.setAttribute('x',      bgX);
+    bg.setAttribute('y',      it.ty - bgH/2);
+    bg.setAttribute('width',  bgW);
+    bg.setAttribute('height', bgH);
+    bg.setAttribute('rx',     4);
+    bg.setAttribute('fill',   '#ffffff');
+    bg.setAttribute('stroke', '#D1D5DB');
+    bg.setAttribute('stroke-width', '1');
+    svg.appendChild(bg);
+
+    // Text — large, bold, dark
+    const txt = document.createElementNS(ns, 'text');
+    txt.setAttribute('x',                 textX);
+    txt.setAttribute('y',                 it.ty);
+    txt.setAttribute('text-anchor',       anchor);
+    txt.setAttribute('dominant-baseline', 'middle');
+    txt.setAttribute('font-size',         '14');
+    txt.setAttribute('font-weight',       '800');
+    txt.setAttribute('font-family',       'Inter, Arial, sans-serif');
+    txt.setAttribute('fill',              '#111827');
+    txt.textContent = it.pct;
+    svg.appendChild(txt);
+  });
+}
+
+/* ════════════════════════════════════════
+   STYLE 3 BUILDER — Vertical bar YES/NO (Image 3 style)
+════════════════════════════════════════ */
+let ynIdx = 0;
+function buildS3(containerId, yes, no){
+  const id = 'yn_' + (ynIdx++);
+  const yp = (yes/50*100).toFixed(1);
+  const np = (no/50*100).toFixed(1);
+  const el = document.getElementById(containerId);
+  if(!el) return;
+
+  el.innerHTML = `
+  <div class="s3-wrap">
+    <div class="s3-canvas-box"><canvas id="${id}"></canvas></div>
+    <div class="s3-stats">
+      <div class="s3-box yes"><div class="s3-num">${yes}</div><div class="s3-lbl">YES (${yp}%)</div></div>
+      <div class="s3-box no"><div class="s3-num">${no}</div><div class="s3-lbl">NO (${np}%)</div></div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    const canvas = document.getElementById(id);
+    if(!canvas) return;
+    new Chart(canvas,{
+      type:'bar',
+      data:{
+        labels:['Yes','No'],
+        datasets:[{
+          data:[yes,no],
+          backgroundColor:['#059669','#DC2626'],
+          borderRadius:6,
+          borderSkipped:false,
+          barThickness:50,
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            callbacks:{
+              label: ctx=>`  ${ctx.parsed.y} respondents (${ctx.dataIndex===0?yp:np}%)`
+            }
+          }
+        },
+        scales:{
+          y:{
+            beginAtZero:true,
+            suggestedMax:55,
+            grid:{color:'#EDEDF0',lineWidth:0.5},
+            ticks:{stepSize:10, font:{size:13,weight:'600'}, color:'#111827'},
+            title:{display:true,text:'Respondents',font:{size:13,weight:'600'},color:'#374151'}
+          },
+          x:{
+            grid:{color:'#EDEDF0',lineWidth:0.5},
+            ticks:{font:{size:15,weight:'800'},color:'#111827'}
+          }
+        }
+      }
+    });
+  });
+}
+
+/* ════════════════════════════════════════
+   PART I — use Style 1
+════════════════════════════════════════ */
+buildS1('s1_role',[
+  {label:'Student',n:44},
+  {label:'SSC Officer',n:5},
+  {label:'OSS',n:1},
+  {label:'Administrative / Faculty',n:0},
+  {label:'Other',n:0},
+]);
+
+buildS1('s1_year',[
+  {label:'First Year College',n:12},
+  {label:'Second Year College',n:9},
+  {label:'Third Year College',n:14},
+  {label:'Fourth Year College',n:10},
+  {label:'Senior High School',n:4},
+  {label:'Not Applicable',n:1},
+]);
+
+buildS1('s1_freq',[
+  {label:'Frequently',n:18},
+  {label:'Occasionally',n:26},
+  {label:'Rarely',n:6},
+  {label:'Not at all',n:0},
+]);
+
+buildS1('s1_qr',[
+  {label:'Extensive',n:22},
+  {label:'Moderate',n:11},
+  {label:'Minimal',n:10},
+  {label:'None',n:7},
+]);
+
+/* ════════════════════════════════════════
+   PART II — YES/NO use Style 3
+════════════════════════════════════════ */
+const ynData=[
+  {q:'Have you previously experienced delays when attendance was recorded manually during school events?',yes:46,no:4,
+    interp:'As shown in the graph, <strong>46 out of 50 or 92% answered Yes</strong> — confirming that delays in manual attendance recording are nearly universal and strongly validate the need for AttendSure.'},
+  {q:'Have you observed errors or inconsistencies in manually recorded attendance?',yes:46,no:4,
+    interp:'As shown in the graph, <strong>46 out of 50 or 92% answered Yes</strong> — indicating that errors in manual attendance are a widespread problem that AttendSure directly aims to eliminate.'},
+  {q:'Did manual attendance methods cause congestion or long queues during events?',yes:43,no:7,
+    interp:'As shown in the graph, <strong>43 out of 50 or 86% answered Yes</strong> — confirming that congestion is a major pain point of manual methods, directly solved by AttendSure\'s fast QR-based scanning.'},
+  {q:'Have you previously used a QR code-based attendance system?',yes:19,no:31,
+    interp:'As shown in the graph, <strong>31 out of 50 or 62% had not used a QR attendance system before</strong>. AttendSure being a new experience for the majority makes their positive evaluations even more meaningful.'},
+  {q:'Were you confident that existing QR code systems accurately verified attendees\' identities?',yes:49,no:1,
+    interp:'As shown in the graph, <strong>49 out of 50 or 98% expressed confidence</strong> in QR systems for identity verification. This near-perfect trust validates QR technology as the right core mechanism for AttendSure.'},
+  {q:'Did you observe any instances of proxy attendance in existing QR code systems?',yes:30,no:20,
+    interp:'As shown in the graph, <strong>30 out of 50 or 60% observed proxy attendance</strong> in existing QR systems — exposing a key security gap that AttendSure addresses through its added <strong>photo-based identity verification</strong>.'},
+  {q:'Did AttendSure successfully record your attendance without errors during pilot testing?',yes:47,no:3,
+    interp:'As shown in the graph, <strong>47 out of 50 or 94% confirmed error-free attendance recording</strong> during the pilot test — demonstrating the system\'s technical reliability under real event conditions.'},
+  {q:'Would you recommend AttendSure to other educational institutions?',yes:50,no:0,
+    interp:'As shown in the graph, <strong>all 50 respondents or 100% would recommend AttendSure</strong> — a perfect score that is the strongest possible indicator of user satisfaction and system readiness for deployment.'},
+];
+
+const ynSec = document.getElementById('yn_section');
+ynData.forEach((d,i)=>{
+  const cid='yn_card_'+i;
+  ynSec.innerHTML+=`
+  <div class="card">
+    <div class="card-title">${d.q}</div>
+    <div class="card-sub">n = 50 respondents &nbsp;|&nbsp; Yes / No</div>
+    <div id="${cid}"></div>
+  </div>`;
+  // Defer so DOM is ready
+  setTimeout(()=>buildS3(cid, d.yes, d.no), 10*i + 20);
+});
+
+/* ════════════════════════════════════════
+   PART III — use Style 1
+════════════════════════════════════════ */
+buildS1('s1_issues',[
+  {label:'Long Queues',n:30},
+  {label:'Loss or Damage of Attendance Sheets',n:11},
+  {label:'No Issues Experienced',n:5},
+  {label:'Inaccurate Records',n:3},
+  {label:'Proxy Attendance',n:1},
+]);
+
+buildS1('s1_feat',[
+  {label:'QR Code Scanning',n:27},
+  {label:'Photo-based Identity Verification',n:21},
+  {label:'Real-time Data Synchronization',n:2},
+  {label:'Role-based Access Control',n:0},
+  {label:'Duplicate Scan Prevention',n:0},
+]);
+
+buildS1('s1_auto',[
+  {label:'Real-time Attendance Dashboard',n:36},
+  {label:'Export Report Generation',n:13},
+  {label:'Removal of Graduated Students',n:1},
+  {label:'Automated QR Code Generation',n:0},
+]);
+
+/* ════════════════════════════════════════
+   PART IV — Likert → Style 2 (Pie)
+════════════════════════════════════════ */
+const LLAB=['Strongly Agree','Agree','Neutral','Disagree','Strongly Disagree'];
+
+const likertData=[
+  {q:'Manual attendance-taking methods are inefficient for large-scale academic events.',freq:[21,16,11,2,0],mean:4.12,
+    interp:'As shown in the graph, this item received a weighted mean of <strong>4.12 (Agree)</strong>, with 74% either Strongly Agreeing or Agreeing. This reinforces the need for a digital solution like AttendSure for large-scale events.'},
+  {q:'Existing QR code-based attendance systems provide sufficient identity verification.',freq:[22,25,3,0,0],mean:4.38,
+    interp:'As shown in the graph, this item yielded a weighted mean of <strong>4.38 (Agree)</strong> with 94% agreeing and zero negative responses — showing strong confidence in QR-based verification as AttendSure\'s backbone.'},
+  {q:'Photo-based verification improves the accuracy of attendance confirmation.',freq:[26,19,3,2,0],mean:4.38,
+    interp:'As shown in the graph, this item received a weighted mean of <strong>4.38 (Agree)</strong>, with 90% agreeing. This validates AttendSure\'s dual-layer approach of combining QR scanning with photo capture to prevent identity fraud.'},
+  {q:'AttendSure is more time-efficient than traditional methods.',freq:[24,23,2,1,0],mean:4.40,
+    interp:'As shown in the graph, this is the highest-rated item in Part IV with a mean of <strong>4.40 (Agree)</strong> and 94% agreeing. Only 1 respondent disagreed, strongly affirming that AttendSure delivers faster, more efficient attendance processing.'},
+];
+
+const lSec=document.getElementById('likert_section');
+likertData.forEach(d=>{
+  const cid='l_inner_'+Math.random().toString(36).slice(2);
+  lSec.innerHTML+=`
+  <div class="card">
+    <div class="card-title">${d.q}</div>
+    <div class="card-sub">Likert Scale &nbsp;|&nbsp; 5 = Strongly Agree &nbsp;|&nbsp; n = 50</div>
+    <div id="${cid}"></div>
+  </div>`;
+  requestAnimationFrame(()=>buildS2(cid, LLAB, d.freq, d.mean));
+});
+
+/* ════════════════════════════════════════
+   PART V — Performance → Style 2 (Pie)
+════════════════════════════════════════ */
+const PLAB=['5 – Strongly Effective','4 – Very Effective','3 – Effective','2 – Slightly Effective','1 – Not Effective'];
+
+const perfData=[
+  {q:'Effectiveness of existing QR code systems in preventing proxy attendance',score:217,mean:4.34,freq:[22,22,5,1,0],
+    interp:'As shown in the graph, this item received a weighted mean of <strong>4.34 (Very Effective)</strong>, with 88% rating it highly. This confirms QR technology as a reliable deterrent, with AttendSure adding an extra layer through photo verification.'},
+  {q:'Overall usability of AttendSure\'s QR code scanning feature',score:222,mean:4.44,freq:[26,19,4,1,0],
+    interp:'As shown in the graph, this item received a weighted mean of <strong>4.44 (Very Effective)</strong>, with 90% giving the top two ratings — indicating the QR scanning process is smooth, fast, and user-friendly in actual event conditions.'},
+  {q:'Effectiveness of AttendSure\'s automation features in reducing manual workload',score:222,mean:4.44,freq:[26,19,4,1,0],
+    interp:'As shown in the graph, this item also scored a mean of <strong>4.44 (Very Effective)</strong> — identical to QR scanning — confirming that users equally value the system\'s ability to reduce manual workload through automation.'},
+  {q:'Overall system performance of AttendSure during the event',score:223,mean:4.46,freq:[27,19,3,1,0],
+    interp:'As shown in the graph, this is the highest-rated item in Part V with a mean of <strong>4.46 (Very Effective)</strong> and 92% giving top ratings — demonstrating that AttendSure performed reliably throughout the live event pilot.'},
+];
+
+const pSec=document.getElementById('perf_section');
+perfData.forEach(d=>{
+  const cid='p_inner_'+Math.random().toString(36).slice(2);
+  pSec.innerHTML+=`
+  <div class="card">
+    <div class="card-title">${d.q}</div>
+    <div class="card-sub">Scale 1–5 &nbsp;|&nbsp; Total Score: ${d.score} &nbsp;|&nbsp; n = 50</div>
+    <div id="${cid}"></div>
+  </div>`;
+  requestAnimationFrame(()=>buildS2(cid, PLAB, d.freq, d.mean, 'Very Effective'));
+});
+
+/* ════════════════════════════════════════
+   UAT — BAR GRAPH per item
+   Scale: Excellent(5) / Very Good(4) / Good(3) / Fair(2) / Needs Improvement(1)
+════════════════════════════════════════ */
+const ULAB=['Excellent','Very Good','Good','Fair','Needs Improvement'];
+const UAT_COLORS=['#4F46E5','#0891B2','#059669','#D97706','#DC2626'];
+
+const uatAll=[
+  {cat:'Usability',overall:4.15,olbl:'Very Good',color:'#4F46E5',
+    summaryInterp:'As shown in the chart, the Usability category received an Overall Weighted Mean of <strong>4.15 (Very Good)</strong>. <strong>Clarity of Navigation scored highest at 4.22</strong>, while Input Flexibility scored lowest at 4.00 — an area to improve cross-device input support.',
+    items:[
+    {q:'Intuitiveness: The system\'s interface is intuitive, allowing users to easily navigate through pull-down menus and scroll backward and forward without confusion.',freq:[20,19,11,0,0],mean:4.18,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.18 (Very Good)</strong> with zero negative responses — users navigate the system comfortably without confusion.'},
+    {q:'Documentation Requirement: Users are able to operate the system effectively without the need for additional documentation.',freq:[19,22,9,0,0],mean:4.20,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.20 (Very Good)</strong> with zero negative responses — most users can operate AttendSure without needing a manual or guide.'},
+    {q:'Input Flexibility: The system supports various input methods including keyboard, pointing devices, touch screens, etc.',freq:[17,20,11,1,0],mean:4.00,interp:'Very Good',interpText:'As shown in the graph, this item scored a mean of <strong>4.00 (Very Good)</strong> — the lowest in Usability, indicating a potential area to improve cross-device input support.'},
+    {q:'Clarity of Navigation: Users should always have clear guidance on how to proceed, cancel, or exit activities.',freq:[22,18,9,1,0],mean:4.22,interp:'Very Good',interpText:'As shown in the graph, this item scored the highest in Usability with a mean of <strong>4.22 (Very Good)</strong> — users always know how to proceed, cancel, or exit activities.'},
+  ]},
+  {cat:'Reliability',overall:4.15,olbl:'Very Good',color:'#0891B2',
+    summaryInterp:'As shown in the chart, Reliability achieved an Overall Weighted Mean of <strong>4.15 (Very Good)</strong>. <strong>Data Backup scored highest at 4.24</strong> with zero negative responses. Input Validation scored lowest at 3.98 — improving its feedback visibility could further strengthen user trust.',
+    items:[
+    {q:'Input Validation: The front-end interface thoroughly validates user inputs to prevent errors and ensure data integrity.',freq:[15,20,14,1,0],mean:3.98,interp:'Very Good',interpText:'As shown in the graph, this item scored a mean of <strong>3.98 (Very Good)</strong> — the lowest in Reliability; improving validation feedback visibility could raise user confidence in data integrity.'},
+    {q:'Error Handling: Users are able to exit the system gracefully without experiencing any adverse effects in case of errors.',freq:[20,19,10,1,0],mean:4.16,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.16 (Very Good)</strong> — the system handles errors gracefully without crashing or causing data loss.'},
+    {q:'Security Measures: The system offers robust security features including configurable password options and access control.',freq:[19,24,6,1,0],mean:4.22,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.22 (Very Good)</strong> — users feel secure with AttendSure\'s access controls and authentication.'},
+    {q:'Data Backup: Regular data backups are provided by the system to prevent data loss.',freq:[20,22,8,0,0],mean:4.24,interp:'Very Good',interpText:'As shown in the graph, this item scored the highest in Reliability with a mean of <strong>4.24 (Very Good)</strong> and zero negative responses — reflecting full user confidence in data safety.'},
+  ]},
+  {cat:'Accessibility',overall:4.22,olbl:'Excellent',color:'#059669',
+    summaryInterp:'As shown in the chart, Accessibility is the top-performing UAT category with an Overall Weighted Mean of <strong>4.22 (Excellent)</strong>. <strong>Clear Navigation led at 4.28</strong>, and Font Size &amp; Style had zero negative responses — confirming the interface is accessible and well-designed for all users.',
+    items:[
+    {q:'Clear and Consistent Navigation: Navigation menus and controls are clearly labeled and consistently positioned.',freq:[22,21,6,1,0],mean:4.28,interp:'Excellent',interpText:'As shown in the graph, this item scored the highest in Accessibility with a mean of <strong>4.28 (Excellent)</strong> — menus are predictable, well-labeled, and consistently positioned.'},
+    {q:'Font Size and Style: System uses legible font sizes and styles with adequate spacing between text elements.',freq:[21,19,10,0,0],mean:4.22,interp:'Excellent',interpText:'As shown in the graph, this item received a mean of <strong>4.22 (Excellent)</strong> with zero negative responses — text is clear and readable throughout the interface.'},
+    {q:'Error Feedback: The system provides clear and concise error messages that explain any input errors or issues.',freq:[22,16,11,1,0],mean:4.18,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.18 (Very Good)</strong> — users clearly understand error messages and know how to correct their actions.'},
+    {q:'Responsive Design: The system\'s interface is responsive and adaptable to different screen sizes and devices.',freq:[18,23,9,0,0],mean:4.18,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.18 (Very Good)</strong> with zero negative responses — the interface adapts well across all device types.'},
+  ]},
+  {cat:'Efficiency',overall:4.16,olbl:'Very Good',color:'#D97706',
+    summaryInterp:'As shown in the chart, the Efficiency category received an Overall Weighted Mean of <strong>4.16 (Very Good)</strong>. Both Response Time and Minimized Clicks scored equally at 4.16 — confirming AttendSure delivers consistently fast and streamlined task completion.',
+    items:[
+    {q:'Response Time: The system\'s response time for common user interactions such as loading pages or processing requests.',freq:[20,19,10,1,0],mean:4.16,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.16 (Very Good)</strong> — the system responds at an acceptable and consistent speed for most user interactions.'},
+    {q:'Minimized Clicks or Steps: The system minimizes the number of clicks or steps required for users to complete tasks.',freq:[15,29,5,1,0],mean:4.16,interp:'Very Good',interpText:'As shown in the graph, this item received a mean of <strong>4.16 (Very Good)</strong> with 88% rating it positively — the workflow is streamlined with minimal unnecessary steps.'},
+  ]},
+  {cat:'Functionality',overall:4.30,olbl:'Excellent',color:'#DC2626',
+    summaryInterp:'As shown in the chart, Functionality is the second-highest UAT category with an Overall Weighted Mean of <strong>4.30 (Excellent)</strong>. <strong>Accuracy of Results scored highest at 4.36</strong> with zero negative responses — confirming consistent and correct outputs across all features.',
+    items:[
+    {q:'Feature Completeness: All intended features and functionalities of the system are implemented and functioning as expected.',freq:[24,19,6,1,0],mean:4.32,interp:'Excellent',interpText:'As shown in the graph, this item received a mean of <strong>4.32 (Excellent)</strong> — all planned features are present and functioning as designed.'},
+    {q:'Accuracy of Results: The system produces accurate and reliable results in response to user inputs or requests.',freq:[24,20,6,0,0],mean:4.36,interp:'Excellent',interpText:'As shown in the graph, this item scored the highest in Functionality with a mean of <strong>4.36 (Excellent)</strong> and zero negative responses — confirming consistently accurate and reliable outputs.'},
+    {q:'Error Handling: System implements robust error handling mechanisms to detect and handle errors during operation.',freq:[19,23,8,0,0],mean:4.22,interp:'Excellent',interpText:'As shown in the graph, this item received a mean of <strong>4.22 (Excellent)</strong> with zero negative responses — errors are caught and handled without disrupting the user experience.'},
+  ]},
+];
+
+const uSec=document.getElementById('uat_section');
+
+// Short names extracted from each item question
+const shortNames = {
+  'Usability':    ['Intuitiveness','Documentation','Input Flexibility','Clarity of Navigation'],
+  'Reliability':  ['Input Validation','Error Handling','Security Measures','Data Backup'],
+  'Accessibility':['Clear Navigation','Font Size & Style','Error Feedback','Responsive Design'],
+  'Efficiency':   ['Response Time','Minimized Clicks'],
+  'Functionality':['Feature Completeness','Accuracy of Results','Error Handling'],
+};
+
+let uBarIdx=0;
+uatAll.forEach(cat=>{
+  uSec.innerHTML+=`
+  <div class="cat-header">
+    📂 ${cat.cat} &nbsp;—&nbsp; Overall Weighted Mean: <strong>${cat.overall}</strong> &nbsp;(${cat.olbl})
+  </div>`;
+
+  /* ── individual item cards ── */
+  cat.items.forEach(item=>{
+    const canId='ubc_'+(uBarIdx++);
+    const canH=5*44+40;
+    uSec.innerHTML+=`
+    <div class="card">
+      <div class="card-title">${item.q}</div>
+      <div class="card-sub">UAT – ${cat.cat} &nbsp;|&nbsp; 5 = Excellent &nbsp;|&nbsp; n = 50</div>
+      <div class="s1-canvas-wrap"><canvas id="${canId}" height="${canH}"></canvas></div>
+      <div class="mean-badge" style="margin-top:16px;">
+        <span class="mv">${item.mean}</span>
+        <span class="mt">Weighted Mean &nbsp;—&nbsp; ${item.interp}</span>
+      </div>
+    </div>`;
+    requestAnimationFrame(()=>{
+      const canvas=document.getElementById(canId);
+      if(!canvas)return;
+      const lp={id:'lp'+canId,afterDatasetsDraw(chart){
+        const{ctx,scales:{x,y}}=chart;
+        chart.data.datasets[0].data.forEach((val,i)=>{
+          const pct=Math.round(val/50*100);
+          const bar=chart.getDatasetMeta(0).data[i];
+          ctx.save();ctx.fillStyle='#111827';ctx.font='bold 14px Inter,sans-serif';
+          ctx.textAlign='left';ctx.textBaseline='middle';
+          ctx.fillText(`${val} (${pct}%)`,x.getPixelForValue(val)+10,bar.y);ctx.restore();
+        });
+      }};
+      new Chart(canvas,{type:'bar',data:{labels:ULAB,datasets:[{data:item.freq,
+        backgroundColor:item.freq.map((v,i)=>v===0?'#F3F4F6':UAT_COLORS[i]),
+        borderRadius:6,borderSkipped:false,barThickness:28}]},
+        options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+          layout:{padding:{right:90}},plugins:{legend:{display:false},tooltip:{enabled:false}},
+          scales:{x:{beginAtZero:true,suggestedMax:35,grid:{color:'#EDEDF0',lineWidth:0.5},
+            border:{color:'#D1D5DB'},ticks:{stepSize:5,font:{size:13,weight:'600'},color:'#111827'}},
+            y:{grid:{color:'#EDEDF0',lineWidth:0.5},border:{display:false},
+              ticks:{font:{size:13,weight:'600'},color:'#111827',crossAlign:'far'}}}},
+        plugins:[lp]});
+    });
+  });
+
+  /* ── SUMMARY CHART per category ── */
+  const sumId='sum_'+cat.cat.toLowerCase().replace(/\s/g,'_');
+  const catShortNames = shortNames[cat.cat] || cat.items.map((_,i)=>`Item ${i+1}`);
+  const barH = Math.max(260, cat.items.length * 70 + 80);
+
+  uSec.innerHTML+=`
+  <div class="card" style="border:2px solid ${cat.color}30;margin-bottom:32px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+      <div style="width:10px;height:10px;border-radius:50%;background:${cat.color};"></div>
+      <div class="card-title" style="color:${cat.color};">Summary – ${cat.cat} Category</div>
+    </div>
+    <div class="card-sub">Weighted Mean per Item &nbsp;|&nbsp; Scale 1–5 &nbsp;|&nbsp; n = 50</div>
+    <div class="s1-canvas-wrap" style="height:${barH}px;"><canvas id="${sumId}"></canvas></div>
+    <div style="margin-top:14px;padding:12px 16px;background:${cat.color}12;border-radius:10px;
+      border-left:4px solid ${cat.color};display:flex;align-items:center;
+      justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;color:${cat.color};text-transform:uppercase;letter-spacing:1px;">Overall Weighted Mean</div>
+        <div style="font-size:2rem;font-weight:900;color:${cat.color};line-height:1.1;">${cat.overall}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.72rem;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:1px;">Interpretation</div>
+        <div style="font-size:1.1rem;font-weight:800;color:${cat.color};">${cat.olbl}</div>
+      </div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    const sc=document.getElementById(sumId);
+    if(!sc)return;
+    const sp={id:'sp'+sumId,afterDatasetsDraw(chart){
+      const{ctx,scales:{x,y}}=chart;
+      chart.data.datasets[0].data.forEach((val,i)=>{
+        const bar=chart.getDatasetMeta(0).data[i];
+        ctx.save();
+        ctx.fillStyle='#111827';ctx.font='600 10px Inter,sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='bottom';
+        ctx.fillText(cat.items[i].interp,bar.x,bar.y-18);
+        ctx.fillStyle='#111827';ctx.font='bold 14px Inter,sans-serif';
+        ctx.fillText(val.toFixed(2),bar.x,bar.y-4);
+        ctx.restore();
+      });
+    }};
+    new Chart(sc,{type:'bar',
+      data:{labels:catShortNames,datasets:[{data:cat.items.map(i=>i.mean),
+        backgroundColor:cat.color+'CC',borderRadius:10,borderSkipped:false,barThickness:54}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        layout:{padding:{top:50,bottom:10,left:10,right:10}},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`Weighted Mean: ${ctx.parsed.y.toFixed(2)}`}}},
+        scales:{
+          y:{min:3.0,max:5.0,grid:{color:'#EDEDF0',lineWidth:0.5},border:{color:'#D1D5DB'},
+            ticks:{stepSize:0.5,font:{size:12,weight:'600'},color:'#111827',callback:v=>v.toFixed(1)},
+            title:{display:true,text:'Weighted Mean',font:{size:12,weight:'600'},color:'#374151'}},
+          x:{grid:{display:false},border:{display:false},
+            ticks:{font:{size:12,weight:'700'},color:'#111827'}}}},
+      plugins:[sp]});
+  });
+});
+
+/* ════════════════════════════════════════
+   COMBINED — Survey Parts + UAT Categories in one bar chart
+════════════════════════════════════════ */
+const combinedCanvas = document.getElementById('combined_chart');
+if(combinedCanvas){
+  const allLabels  = [
+    'Part II\nChallenges',
+    'Part IV\nUsability &\nSatisfaction',
+    'Part V\nSystem\nPerformance',
+    'BB Testing\nUsability',
+    'BB Testing\nReliability',
+    'BB Testing\nAccessibility',
+    'BB Testing\nEfficiency',
+    'BB Testing\nFunctionality'
+  ];
+  const allValues  = [4.12, 4.32, 4.42, 4.15, 4.15, 4.22, 4.16, 4.30];
+  const allInterps = ['Agree','Strongly Agree','Very Effective','Very Good','Very Good','Excellent','Very Good','Excellent'];
+  const allColors  = ['#1B4F72','#1A6CA8','#2196A6','#2AADAD','#3ABFBF','#4ACFCF','#5BDADA','#6BE8E8'];
+
+  const combinedPlugin={id:'combinedLabel',afterDatasetsDraw(chart){
+    const{ctx,scales:{x,y}}=chart;
+    chart.data.datasets[0].data.forEach((val,i)=>{
+      const bar=chart.getDatasetMeta(0).data[i];
+      ctx.save();
+      ctx.fillStyle='#111827';ctx.font='bold 15px Inter,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText(val.toFixed(2),bar.x,bar.y-5);
+      ctx.restore();
+    });
+  }};
+
+  const multilinePlugin={id:'multilineLabel',afterDraw(chart){
+    const{ctx,scales:{x}}=chart;
+    ctx.save();
+    x.ticks.forEach((_,i)=>{
+      const xPos=x.getPixelForTick(i);
+      const yPos=x.bottom+6;
+      const lines=allLabels[i].split('\n');
+      lines.forEach((line,li)=>{
+        ctx.fillStyle=li===0?'#111827':'#374151';
+        ctx.font=li===0?'bold 11px Inter,sans-serif':'10px Inter,sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='top';
+        ctx.fillText(line,xPos,yPos+li*13);
+      });
+    });
+    ctx.restore();
+  }};
+
+  new Chart(combinedCanvas,{type:'bar',
+    data:{
+      labels:allLabels.map(l=>l.split('\n')[0]),
+      datasets:[{data:allValues,backgroundColor:allColors.map(c=>c+'DD'),borderRadius:8,borderSkipped:false,barThickness:44}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      layout:{padding:{top:35,bottom:90,left:10,right:10}},
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{
+        y:{min:3.0,max:5.0,grid:{color:'#EDEDF0',lineWidth:0.8},border:{color:'#D1D5DB'},
+          ticks:{stepSize:0.2,font:{size:13,weight:'600'},color:'#111827',callback:v=>v.toFixed(1)},
+          title:{display:true,text:'Weighted Mean (Scale 1–5)',font:{size:13,weight:'600'},color:'#374151'}},
+        x:{grid:{display:false},border:{display:false},ticks:{display:false}}
+      }},
+    plugins:[combinedPlugin,multilinePlugin]});
+}
+</script>
+</body></html>
